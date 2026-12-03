@@ -58,17 +58,23 @@ def health():
 
 
 # Servir el frontend React — debe ir al final
-STATIC_DIR = Path(__file__).parent.parent / "static"
-if STATIC_DIR.exists():
-    app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+def mount_frontend(app: FastAPI, static_dir: Path) -> None:
+    app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
 
     @app.get("/{full_path:path}")
     def serve_frontend(full_path: str):
         # Sirve archivos reales del build (favicon.svg, etc.) si existen; si no,
         # cae a index.html para que el router del SPA gestione la ruta.
-        if full_path:
-            candidate = (STATIC_DIR / full_path).resolve()
-            static_root = STATIC_DIR.resolve()
+        if full_path and full_path != "index.html":
+            candidate = (static_dir / full_path).resolve()
+            static_root = static_dir.resolve()
             if candidate.is_file() and static_root in candidate.parents:
                 return FileResponse(candidate)
-        return FileResponse(STATIC_DIR / "index.html")
+        # Sin Cache-Control el navegador guardaba el index.html durante horas y,
+        # ya desplegada una versión nueva, seguía cargando la anterior.
+        return FileResponse(static_dir / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+STATIC_DIR = Path(__file__).parent.parent / "static"
+if STATIC_DIR.exists():
+    mount_frontend(app, STATIC_DIR)
