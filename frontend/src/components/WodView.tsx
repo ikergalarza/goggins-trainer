@@ -176,7 +176,8 @@ export default function WodView({ structure }: { structure: WodStructure }) {
               const chips = doseChips(it)
               return (
                 <div key={ii}>
-                  {ii > 0 && (
+                  {/* En un EMOM cada ejercicio puede ir en su minuto: no se afirma "sin pausa". */}
+                  {ii > 0 && b.format !== 'emom' && (
                     <div className="flex items-center gap-2 pl-5 py-0.5" aria-hidden="true">
                       <span className="text-gray-700 text-xs leading-none">↓</span>
                       <span className="text-[9px] uppercase tracking-wider text-gray-700">sin pausa</span>
