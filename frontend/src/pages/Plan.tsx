@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api, { API_BASE, authHeaders } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import WorkoutCard from '../components/WorkoutCard'
 import WodView, { type WodStructure } from '../components/WodView'
 import {
   TYPE_LABELS,
+  testName,
   STATUS_LABELS,
   disciplineOf,
   themeOf,
@@ -734,12 +736,13 @@ export default function Plan() {
             {(() => {
               const theme = themeOf(selectedWorkout.type)
               const disc = disciplineOf(selectedWorkout.type)
+              const test = testName(selectedWorkout.instructions)
               return (
                 <div className={`flex items-start justify-between border-l-4 ${theme.accentBorder} -ml-6 pl-5`}>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xl">{DISCIPLINE_ICONS[disc]}</span>
-                      <h3 className="text-lg font-black">{TYPE_LABELS[selectedWorkout.type] || selectedWorkout.type}</h3>
+                      <span className="text-xl">{test ? '🧪' : DISCIPLINE_ICONS[disc]}</span>
+                      <h3 className="text-lg font-black">{test ?? TYPE_LABELS[selectedWorkout.type] ?? selectedWorkout.type}</h3>
                     </div>
                     <div className="flex items-center gap-2 mt-1">
                       <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${theme.chipBg}`}>
@@ -757,6 +760,12 @@ export default function Plan() {
                         {STATUS_LABELS[selectedWorkout.status] || selectedWorkout.status}
                       </span>
                     </div>
+                    {test && (
+                      <p className="text-sm font-bold text-yellow-300 mt-1.5">
+                        Es un test: ve a tope y apunta el resultado en{' '}
+                        <Link to="/records" className="underline underline-offset-2">Marcas</Link> para ajustar tus ritmos.
+                      </p>
+                    )}
                     {selectedWorkout.type === 'race' && (
                       <p className="text-sm font-bold text-yellow-300 mt-1.5">
                         {plan?.goals.find(g => g.id === selectedWorkout.goal_id)?.description}
@@ -801,6 +810,7 @@ export default function Plan() {
                 </div>
               )}
               {(() => {
+                if (testName(selectedWorkout.instructions)) return null   // la media de la sesión confunde
                 const pace = paceOrSpeed(
                   selectedWorkout.type,
                   selectedWorkout.planned_distance_km,

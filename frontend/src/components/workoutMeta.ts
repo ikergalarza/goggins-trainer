@@ -34,6 +34,15 @@ export const TYPE_LABELS: Record<string, string> = {
   race: 'Día de carrera',
 }
 
+// Un test (VAM, 5 km…) se marca empezando sus instrucciones por «TEST»: sin esto
+// salía como un «Tempo» más y pasaba desapercibido. Devuelve su nombre o null.
+export function testName(instructions?: string | null): string | null {
+  const m = /^\s*test\b([^:.\n]{0,24})/i.exec(instructions ?? '')
+  if (!m) return null
+  const rest = m[1].trim().replace(/\bKM\b/, 'km')
+  return rest ? `Test ${rest}` : 'Test'
+}
+
 // Mapa type -> disciplina, para colorear por deporte (no por intensidad).
 const TYPE_TO_DISCIPLINE: Record<string, Discipline> = {
   // Natación

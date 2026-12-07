@@ -17,7 +17,7 @@ from app.models.goal import Goal
 from app.models.workout import Workout, WorkoutType, WorkoutStatus
 from app.models.personal_record import PersonalRecord
 from app.models.strava_activity import StravaActivity
-from app.services import ai_client, current_plan, hyrox_knowledge, hyrox_wods, record_labels, wod_duration, wod_structure
+from app.services import ai_client, current_plan, fitness_tests, hyrox_knowledge, hyrox_wods, record_labels, wod_duration, wod_structure
 from app.services.clock import today_madrid, weekday_es
 from app.services.discipline import discipline_for_strava_type
 from app.services.triathlon import get_triathlon_distance
@@ -69,7 +69,7 @@ Formato JSON exacto:
     }
   ]
 }
-"""
+""" + "\n" + fitness_tests.PROMPT_RULE + "\n"
 
 
 TRIATHLON_SYSTEM_PROMPT = """Eres un entrenador experto en triatlón. Tu trabajo es generar planes MULTIDEPORTE periodizados, realistas y específicos para la distancia y la fecha de carrera del atleta, repartiendo la carga entre natación, ciclismo y carrera, e incluyendo sesiones brick (bici→carrera encadenadas) y práctica de transiciones.
@@ -121,7 +121,7 @@ Formato JSON exacto:
     }
   ]
 }
-"""
+""" + "\n" + fitness_tests.PROMPT_RULE + "\n"
 
 
 def _format_seconds(seconds: int | None) -> str | None:

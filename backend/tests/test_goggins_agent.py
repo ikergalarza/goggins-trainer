@@ -613,3 +613,10 @@ def test_sin_strava_goggins_sabe_que_no_ve_lo_entrenado_fuera(db, user, monkeypa
     llamadas = _fake_ai(monkeypatch, [("Ok.", [_Text("Ok.")], "end_turn")])
     _correr(user, db, "¿cómo voy?")
     assert '"strava_data": "sin Strava' in llamadas[0]["system"]
+
+
+def test_los_tests_fisicos_se_marcan_para_que_el_atleta_los_vea():
+    from app.services import fitness_tests, plan_generator
+    for prompt in (goggins_agent.SYSTEM_PROMPT, plan_generator.SYSTEM_PROMPT, plan_generator.TRIATHLON_SYSTEM_PROMPT):
+        assert fitness_tests.PROMPT_RULE in prompt
+    assert "«TEST»" in fitness_tests.PROMPT_RULE and "Marcas" in fitness_tests.PROMPT_RULE

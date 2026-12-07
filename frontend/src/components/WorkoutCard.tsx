@@ -1,4 +1,4 @@
-import { disciplineOf, themeOf, TYPE_LABELS, DISCIPLINE_ICONS, paceOrSpeed } from './workoutMeta'
+import { disciplineOf, themeOf, testName, TYPE_LABELS, DISCIPLINE_ICONS, paceOrSpeed } from './workoutMeta'
 
 interface WorkoutCardWorkout {
   id: number
@@ -7,6 +7,7 @@ interface WorkoutCardWorkout {
   planned_distance_km: number | null
   planned_duration_min: number | null
   planned_heart_rate_zone: string | null
+  instructions?: string | null
 }
 
 interface WorkoutCardProps {
@@ -29,7 +30,9 @@ export default function WorkoutCard({
 }: WorkoutCardProps) {
   const theme = themeOf(w.type)
   const discipline = disciplineOf(w.type)
-  const icon = DISCIPLINE_ICONS[discipline]
+  const test = testName(w.instructions)
+  const icon = test ? '🧪' : DISCIPLINE_ICONS[discipline]
+  const label = test ?? TYPE_LABELS[w.type] ?? w.type
   const completed = w.status === 'completed'
   const skipped = w.status === 'skipped'
 
@@ -40,8 +43,9 @@ export default function WorkoutCard({
       ? `${w.planned_duration_min}'`
       : null
 
-  // Ritmo (carrera/natación) o velocidad (bici) equivalente.
-  const pace = paceOrSpeed(w.type, w.planned_distance_km, w.planned_duration_min)
+  // Ritmo (carrera/natación) o velocidad (bici) equivalente. En un test no: la media
+  // de la sesión entera (con calentamiento) se confundiría con el ritmo objetivo.
+  const pace = test ? null : paceOrSpeed(w.type, w.planned_distance_km, w.planned_duration_min)
 
   return (
     <button
@@ -49,22 +53,22 @@ export default function WorkoutCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onClick}
-      title={TYPE_LABELS[w.type] || w.type}
+      title={label}
       className={[
         'group block w-full text-left rounded-md border border-l-[3px] pl-1.5 pr-1 py-1',
         'cursor-grab active:cursor-grabbing transition-all',
         'hover:brightness-125',
         theme.card,
         theme.accentBorder,
-        completed ? 'ring-1 ring-green-500/60' : '',
+        completed ? 'ring-1 ring-green-500/60' : test ? 'ring-2 ring-yellow-400' : '',
         skipped ? 'opacity-50 line-through decoration-1' : '',
         isDragging ? 'opacity-40' : '',
       ].join(' ')}
     >
       <div className="flex items-center gap-1 min-w-0">
         <span className="text-[11px] leading-none shrink-0">{icon}</span>
-        <span className="font-bold text-[10px] leading-tight truncate flex-1">
-          {TYPE_LABELS[w.type] || w.type}
+        <span className={`font-bold text-[10px] leading-tight truncate flex-1 ${test ? 'text-yellow-300' : ''}`}>
+          {label}
         </span>
         {completed && <span className="text-green-400 text-[9px] shrink-0">✓</span>}
       </div>

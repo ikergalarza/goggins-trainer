@@ -24,6 +24,7 @@ from app.models.ai_insight import AiInsight
 from app.models.chat_message import ChatMessage
 from app.services import ai_client, agent_tools, current_plan, hyrox_knowledge, plan_overview, record_labels, wod_structure
 from app.services import strava as strava_service
+from app.services import fitness_tests
 from app.services.clock import now_madrid, to_madrid, today_madrid, weekday_es
 
 logger = logging.getLogger(__name__)
@@ -118,7 +119,7 @@ REGLAS DE TOOL USE:
 - Si la tool falla, díselo al atleta sin rodeos: "Eso no funcionó. Intenta de nuevo o dime qué entreno exacto."
 - NUNCA inventes workout_ids. Si no los tienes, llama a `list_workouts` primero.
 - CRÍTICO: NUNCA digas que has cambiado, movido, ajustado, añadido o borrado algo del plan SIN haber llamado de verdad a la tool correspondiente en este mismo turno. El plan SOLO cambia si ejecutas la tool. Está prohibido prometer o describir un cambio sin ejecutarlo. Primero ejecuta la tool, y solo después confirma el cambio. Si solo estás recomendando (no ejecutando todavía), dilo claramente: "Si quieres lo ajusto ahora, dímelo."
-"""
+""" + "\n" + fitness_tests.PROMPT_RULE + "\n"
 
 
 def _format_seconds(seconds: int | None) -> str | None:

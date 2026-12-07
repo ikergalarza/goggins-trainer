@@ -109,3 +109,20 @@ describe('día de carrera', () => {
     expect(themeOf('race')).not.toBe(themeOf('easy_run'))
   })
 })
+
+// Un test (VAM, 5 km…) tiene que verse como test y no como un «Tempo» más.
+import { testName } from './workoutMeta'
+
+describe('testName', () => {
+  it('reconoce un test por cómo empiezan sus instrucciones', () => {
+    expect(testName('TEST 5 KM: calienta 2 km y 5 km a tope.')).toBe('Test 5 km')
+    expect(testName('Test VAM: 6 minutos a tope')).toBe('Test VAM')
+    expect(testName('TEST')).toBe('Test')
+  })
+
+  it('no confunde un entreno normal', () => {
+    expect(testName('Calienta 2 km. 5×800 m')).toBeNull()
+    expect(testName('Testea las piernas con 3 progresivos')).toBeNull()
+    expect(testName(null)).toBeNull()
+  })
+})
