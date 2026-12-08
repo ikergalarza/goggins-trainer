@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../api'
 import { useAuth } from '../auth/AuthContext'
+import ChangePassword from '../components/ChangePassword'
 
 // Mensajes del resultado del callback de Strava (?strava=ok|error&reason=...).
 const STRAVA_CALLBACK_MSG: Record<string, { text: string; ok: boolean }> = {
@@ -379,6 +380,9 @@ export default function Profile() {
       >
         {saving ? 'Guardando...' : '💾 Guardar perfil'}
       </button>
+
+      {/* La contraseña es la de la sesión: no se ofrece mientras el maestro mira como otro */}
+      {!impersonating && <ChangePassword />}
 
       {/* Cerrar sesión: en móvil ya no existe el menú hamburguesa, así que vive aquí */}
       <div className="border-t border-gray-800 pt-6">

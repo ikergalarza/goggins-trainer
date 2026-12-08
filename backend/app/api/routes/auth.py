@@ -1,4 +1,7 @@
 """Rutas de autenticación y gestión de usuarios (alta solo por el maestro)."""
+import logging
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -13,6 +16,12 @@ from app.services import auth
 from app.api.deps import get_current_user, require_master
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
+
+# Contraseñas temporales sin 0/o ni 1/l/i: se pasan por mensaje y se teclean en el móvil.
+_TEMP_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+MIN_PASSWORD_LEN = 8
+_BCRYPT_MAX_BYTES = 72
 
 
 class LoginIn(BaseModel):
@@ -25,6 +34,16 @@ class CreateUserIn(BaseModel):
     email: str
     password: str
     is_master: bool = False
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+
+def _temporary_password() -> str:
+    chars = "".join(secrets.choice(_TEMP_ALPHABET) for _ in range(12))
+    return f"{chars[:4]}-{chars[4:8]}-{chars[8:]}"
 
 
 def _serialize_user(u: User) -> dict:
@@ -94,3 +113,33 @@ def create_user(body: CreateUserIn, current: User = Depends(require_master), db:
     db.commit()
     db.refresh(user)
     return _serialize_user(user)
+
+
+@router.post("/users/{user_id}/reset_password")
+def reset_password(user_id: int, current: User = Depends(require_master), db: Session = Depends(get_db)):
+    """Pone una contraseña temporal a otro usuario y la devuelve esta única vez (solo maestro)."""
+    if user_id == current.id:
+        raise HTTPException(status_code=400, detail="La tuya se cambia desde Perfil")
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    temporary = _temporary_password()
+    user.hashed_password = auth.hash_password(temporary)
+    db.commit()
+    logger.info(f"[auth] contraseña restablecida para user={user_id} por user={current.id}")
+    return {"temporary_password": temporary}
+
+
+@router.post("/change_password")
+def change_password(body: ChangePasswordIn, current: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Cada usuario cambia la suya. Los errores son 400 (un 401 le echaría de la app)."""
+    if not auth.verify_password(body.current_password, current.hashed_password):
+        raise HTTPException(status_code=400, detail="La contraseña actual no es correcta")
+    if len(body.new_password) < MIN_PASSWORD_LEN:
+        raise HTTPException(status_code=400, detail=f"La nueva necesita al menos {MIN_PASSWORD_LEN} caracteres")
+    if len(body.new_password.encode("utf-8")) > _BCRYPT_MAX_BYTES:
+        raise HTTPException(status_code=400, detail="La nueva es demasiado larga")
+    current.hashed_password = auth.hash_password(body.new_password)
+    db.add(current)
+    db.commit()
+    return {"message": "Contraseña cambiada"}
